@@ -1,0 +1,64 @@
+name: Build WASI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-action@stable
+        with:
+          targets: wasm32-wasip1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Build WASI module
+        run: |
+          cargo build --manifest-path crates/naga-wasi/Cargo.toml --target wasm32-wasip1 --release
+          node scripts/copy-wasm.mjs
+
+      - name: Test CLI
+        run: |
+          echo '@vertex fn main() -> @builtin(position) vec4f { return vec4f(0.0); }' > test.wgsl
+          node bin/naga.mjs test.wgsl
+          node bin/naga.mjs test.wgsl test.glsl --stage vertex
+          cat test.glsl
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: naga-wasm
+          path: wasi/naga.wasm
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: naga-wasm
+          path: wasi/
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Publish to npm (dry run)
+        run: npm publish --dry-run

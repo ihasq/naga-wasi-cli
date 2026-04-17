@@ -1,0 +1,40 @@
+{
+  "name": "naga-wasi-cli",
+  "version": "0.1.0",
+  "description": "WASI-compiled naga shader compiler for Node.js - high performance shader translation CLI",
+  "license": "MIT OR Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ihasq/naga-wasi.git"
+  },
+  "keywords": [
+    "wgsl",
+    "glsl",
+    "spirv",
+    "hlsl",
+    "msl",
+    "shader",
+    "webgpu",
+    "wasi",
+    "wasm"
+  ],
+  "bin": {
+    "naga-wasi-cli": "./bin/naga.mjs",
+    "naga": "./bin/naga.mjs"
+  },
+  "files": [
+    "bin/",
+    "wasi/",
+    "LICENSE-MIT",
+    "LICENSE-APACHE"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "cargo build --manifest-path crates/naga-wasi/Cargo.toml --target wasm32-wasip1 --release && node scripts/copy-wasm.mjs",
+    "build:debug": "cargo build --manifest-path crates/naga-wasi/Cargo.toml --target wasm32-wasip1",
+    "prepublishOnly": "npm run build"
+  },
+  "type": "module"
+}
